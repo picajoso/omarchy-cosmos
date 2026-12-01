@@ -110,6 +110,10 @@ Every plugin, GLSL shader, procedural QML scene, and local watcher daemon is bui
 
 ## Installation
 
+Two mutually exclusive modes: **standard** (copies files, for fresh installs on other machines) and **development** (symlinks, for editing Cosmos as a living codebase on this machine). Do **not** mix them.
+
+### Standard install (copies files)
+
 Clone the repository anywhere and run `./install.sh`:
 
 ```bash
@@ -129,6 +133,36 @@ To also install the 2-line Pastel-Powerline Starship prompt (`~/.config/starship
 ```bash
 ./uninstall.sh
 ```
+
+### Development setup (symlinked plugins)
+
+This is how the primary dev machine runs Cosmos: the repo lives at `~/cosmos` and everything deployed under `~/.config` is a **symlink** back into it. Quickshell hot-reloads plugin files on save, edits apply instantly, and the whole codebase stays under one git repo with history.
+
+```bash
+git clone https://github.com/picajoso/omarchy-cosmos.git ~/cosmos
+cd ~/cosmos
+mkdir -p plugins backups
+
+# Plugins: one symlink each into Omarchy's plugin directory
+for p in plugins/cosmos.*; do
+  ln -s "$PWD/$p" "$HOME/.config/omarchy/plugins/$(basename "$p")"
+done
+
+# CLI utilities
+ln -s "$PWD/bin/cosmos-ctl" ~/.local/bin/cosmos-ctl
+ln -s "$PWD/bin/cosmos-agent-watcher" ~/.local/bin/cosmos-agent-watcher
+
+# Hyprland config (hyprland.lua loads it via require("hypr.cosmos"))
+ln -s "$PWD/hypr/cosmos.lua" ~/.config/hypr/cosmos.lua
+
+omarchy restart shell
+```
+
+Notes for the dev mode:
+
+- **Never run `install.sh` on a symlinked machine** — it `rm -rf`s each plugin directory and copies fresh files, silently replacing the symlinks with frozen copies.
+- Runtime state lives in `~/.local/state/cosmos/` (`config.json`, appearances, agent state) — XDG state home, intentionally outside the repo.
+- **After an Omarchy update**, if the shell silently falls back to the stock bar (symptom: config/CLI still work, no visual change, no style toast), check `journalctl --user | grep 'failed to load'`. A QML type may have been removed upstream — port the fix from `/usr/share/omarchy/shell/plugins/bar/Bar.qml` into `plugins/cosmos.bar/Bar.qml` (real case, 2026-12-01: `ScreenMoveRemap` removed upstream; patch: drop its instantiation and the `remapGuard.remapping` term in the panel's `visible` binding). The fallback **persists until `omarchy restart shell`** even after fixing the QML.
 
 ---
 
