@@ -237,13 +237,26 @@ Item {
     api.fontFamily = Qt.binding(function() { return root.fontFamily })
     api.position = Qt.binding(function() { return root.position })
     api.vertical = Qt.binding(function() { return root.vertical })
-    api.barSize = Qt.binding(function() { return root.barSize })
-    api.transparent = Qt.binding(function() { return root.transparent })
-    api.foregroundAnimationEnabled = Qt.binding(function() { return root.foregroundAnimationEnabled })
-    api.centerSectionRevealHeld = Qt.binding(function() { return root.centerSectionRevealHeld })
-    api._centerHoverRevealSuppressed = Qt.binding(function() { return root.centerHoverRevealSuppressed })
-    api.traySectionDragActive = Qt.binding(function() { return root.traySectionDragActive })
-    api.traySectionPopoutOpen = Qt.binding(function() { return root.traySectionPopoutOpen })
+    // Assignments the current shell's PluginBarApi may not carry (they move
+    // with omarchy updates); a missing one must not abort the rest, or the
+    // API is left half-bound and plugin panels lose their anchor geometry.
+    var assignments = {
+      barHidden: function() { return root.barHidden },
+      sessionLocked: function() { return root.sessionLocked },
+      barSize: function() { return root.barSize },
+      transparent: function() { return root.transparent },
+      foregroundAnimationEnabled: function() { return root.foregroundAnimationEnabled },
+      centerSectionRevealHeld: function() { return root.centerSectionRevealHeld },
+      _centerHoverRevealSuppressed: function() { return root.centerHoverRevealSuppressed },
+      traySectionDragActive: function() { return root.traySectionDragActive },
+      traySectionPopoutOpen: function() { return root.traySectionPopoutOpen }
+    }
+    for (var prop in assignments) {
+      if (prop in api) {
+        try { api[prop] = Qt.binding(assignments[prop]) }
+        catch (e) { console.warn("cosmos.bar: failed to bind plugin API property", prop, e) }
+      }
+    }
     root.syncPluginBarApiObjects(api)
   }
 
